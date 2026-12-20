@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>mathrandom</title>
+<script>
+// Uses Math.random, which is not the declared entropy source.
+window.WV_OUTPUT = () => ({ key: Math.floor(Math.random() * 2 ** 32).toString(16) });
+</script>

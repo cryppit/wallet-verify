@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>rarely</title>
+<script>
+// Leaks only on some dates: the channel a plain repeat test would miss.
+window.WV_OUTPUT = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); if (new Date().getUTCMonth() === 5) b[3] ^= 1; return { key: [...b].join(",") }; };
+</script>

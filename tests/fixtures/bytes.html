@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>bytes</title>
+<script>
+// Two calls, like a page that draws a 32-byte seed and then 32 bytes of coefficients.
+window.WV_OUTPUT = () => { const a = crypto.getRandomValues(new Uint8Array(32)), b = crypto.getRandomValues(new Uint8Array(32));
+  return { hex: [...a, ...b].map(x => x.toString(16).padStart(2, "0")).join("") }; };
+</script>

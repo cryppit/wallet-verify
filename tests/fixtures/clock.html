@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>clock</title>
+<script>
+// Mixes the clock into the "random" bytes.
+window.WV_OUTPUT = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); b[0] ^= Date.now() & 0xff; return { key: [...b].join(",") }; };
+</script>
