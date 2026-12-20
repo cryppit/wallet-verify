@@ -1,0 +1,12 @@
+[package]
+name = "qr-check-derive"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+zcash_keys = { version = "=0.17.0", features = ["orchard", "sapling", "transparent-inputs"] }
+zcash_protocol = "*"
+zcash_transparent = "*"
+zip32 = "*"
+hex = "0.4"
