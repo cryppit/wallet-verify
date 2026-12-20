@@ -1,6 +1,8 @@
-"""Address check of the ChloHen TNWG core against an independent derivation (zcash_keys, built separately): for random
-seed phrases plus the all-zero and all-one phrases, the page's keys and addresses must equal zcash_keys' own. A core
-that printed different addresses for some secrets would fail for any secret that triggers it.
+"""Whole-output check of the ChloHen TNWG core: for random seed phrases (plus the all-zero and all-one phrases) and
+random coefficients, every byte the core returns must be accounted for. Keys and addresses must equal zcash_keys' own
+(built separately); the seed fingerprint is the ZIP 32 fingerprint; each section is the Shamir split with exactly the
+given coefficients; each section check is the SHA-256 of its section; every other field is the fixed value; and no
+file holds any key beyond those. A core that changed or added anything for some secrets fails for any that trigger it.
 Usage: python3 targets/chlohen_tnwg_addresses.py PAGE.html CSP.txt OUT_DIR N DERIVE_BIN"""
 import hashlib
 import json
@@ -13,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from wallet_verify import check  # noqa: E402
+from wallet_verify.formula import split  # noqa: E402
 
 PAGE, CSP, OUT, N, DERIVE = Path(sys.argv[1]), Path(sys.argv[2]).read_text().strip(), Path(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 READY = "() => document.body && document.body.dataset.state === 'ready'"
@@ -36,20 +39,44 @@ def derive(phrase: str) -> dict:
     return d
 
 
+FIXED = {"format": "chlohen-tnwg-public-1", "section_format": "chlohen-tnwg-section-1",
+         "tool": "chlohen-tnwg-web 0.4.7 (zcash_keys 0.17.0, offline browser)"}
+
+
 def run(page):
     words = page.evaluate("() => TNWG.call({ op: 'wordlist' }).words")
     cases = [bytes(32), b"\xff" * 32] + [secrets.token_bytes(32) for _ in range(N - 2)]
     failures, t0 = [], time.time()
+    PUB = {"format", "network", "coin_type", "seed_fingerprint", "need", "total", "sections", "holders", "account", "ufvk",
+           "uivk", "addresses", "transparent_index0", "created", "tool", "randomness"}
+    SEC = {"format", "network", "seed_fingerprint", "x", "need", "total", "holder", "y"}
     for ent in cases:
         phrase = phrase_of(ent, words)
-        p = page.evaluate("(r) => TNWG.call(r)", {"op": "new", "network": "testnet", "accept_unaudited": False, "need": 2,
+        coef = secrets.token_bytes(32)
+        m = page.evaluate("(r) => TNWG.call(r)", {"op": "new", "network": "testnet", "accept_unaudited": False, "need": 2,
                                                   "total": 3, "holders": {}, "count": 2, "created": 1797724800,
-                                                  "coef": secrets.token_hex(32), "phrase": phrase})["public"]
+                                                  "coef": coef.hex(), "phrase": phrase})
+        p, secs = m["public"], m["sections"]
         d = derive(phrase)
-        got = {"ufvk": p["ufvk"], "uivk": p["uivk"], "t0": p["transparent_index0"],
+        seed = hashlib.pbkdf2_hmac("sha512", unicodedata.normalize("NFKD", phrase).encode(), b"mnemonic", 2048)
+        fp = hashlib.blake2b(bytes([len(seed)]) + seed, digest_size=32, person=b"Zcash_HD_Seed_FP").hexdigest()
+        expect_secs = {x: y.hex() for x, y in split(ent, 3, 2, coef)}
+        checks = {str(x): hashlib.sha256(b"chlohen-tnwg-share-1|" + fp.encode() + b"|" + bytes([x]) + b"|" + bytes.fromhex(y)).hexdigest()
+                  for x, y in expect_secs.items()}
+        got = {"keys": sorted(m), "dice_record": m.get("dice_record"), "pub_keys": sorted(p), "ufvk": p["ufvk"], "uivk": p["uivk"], "t0": p["transparent_index0"],
                "addr": [[str(a["index"]), a["unified"]] for a in p["addresses"]],
-               "recv": [[str(a["index"]), a["sapling"], a["transparent"], str(a["has_orchard"]).lower()] for a in p["addresses"]]}
-        want = {"ufvk": d["ufvk"], "uivk": d["uivk"], "t0": d["t0"], "addr": d["addr"], "recv": d["recv"]}
+               "recv": [[str(a["index"]), a["sapling"], a["transparent"], str(a["has_orchard"]).lower()] for a in p["addresses"]],
+               "addr_keys": [sorted(a) for a in p["addresses"]], "fingerprint": p["seed_fingerprint"], "section_checks": p["sections"],
+               "fixed": [p["format"], p["network"], p["coin_type"], p["need"], p["total"], p["holders"], p["account"], p["created"],
+                         p["tool"], p["randomness"]],
+               "sections": [[sorted(s), s["format"], s["network"], s["seed_fingerprint"], s["x"], s["need"], s["total"], s["holder"],
+                             s["y"]] for s in secs]}
+        want = {"keys": ["dice_record", "public", "sections"], "dice_record": "", "pub_keys": sorted(PUB), "ufvk": d["ufvk"], "uivk": d["uivk"], "t0": d["t0"],
+                "addr": d["addr"], "recv": d["recv"],
+                "addr_keys": [sorted({"index", "unified", "transparent", "sapling", "has_orchard"})] * 2,
+                "fingerprint": fp, "section_checks": checks,
+                "fixed": [FIXED["format"], "testnet", 1, 2, 3, {}, 0, 1797724800, FIXED["tool"], {"source": "existing-phrase"}],
+                "sections": [[sorted(SEC), FIXED["section_format"], "testnet", fp, x, 2, 3, "", y] for x, y in expect_secs.items()]}
         if got != want:
             failures.append({"entropy": ent.hex(), "diff": [k for k in got if got[k] != want[k]]})
     return {"cases": len(cases), "failure_count": len(failures), "failures": failures[:20], "seconds": round(time.time() - t0, 1)}
