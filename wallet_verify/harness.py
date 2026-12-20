@@ -102,6 +102,11 @@ _EXE = {  # newest installed build of each browser, if the Python driver's own b
 
 
 def _exe(kind: str) -> str | None:
+    """None lets Playwright use its own matching build (the normal case after `playwright install`). Set
+    WALLET_VERIFY_USE_CACHE=1 to use the newest build already in the macOS cache instead."""
+    import os
+    if os.environ.get("WALLET_VERIFY_USE_CACHE") != "1" or not CACHE.exists():
+        return None
     found = sorted(CACHE.glob(_EXE[kind]), key=lambda x: int(x.relative_to(CACHE).parts[0].rsplit("-", 1)[1]))
     return str(found[-1]) if found else None
 

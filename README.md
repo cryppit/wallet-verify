@@ -35,7 +35,8 @@ GF(2^8) (polynomial 0x11b).
 ## Use
 
 ```
-pip install playwright pytest      # browsers: playwright install chromium firefox
+pip install playwright pytest
+playwright install chromium firefox   # the browser builds matching your Playwright
 python3 -m pytest                  # fixture pages that cheat in each way must be caught; a clean page must pass
 python3 targets/chlohen_tnwg.py PAGE.html CSP.txt OUT/
 ```

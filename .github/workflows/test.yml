@@ -1,0 +1,17 @@
+name: test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.57.0 pytest==8.4.2
+      - run: python -m playwright install --with-deps chromium firefox
+      - run: python -m pytest -q
