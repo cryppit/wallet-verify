@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.59 has no browser builds for Ubuntu 26.04 (ubuntu-latest)
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
