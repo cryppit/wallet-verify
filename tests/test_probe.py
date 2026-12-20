@@ -73,3 +73,10 @@ def test_network_attempts_are_recorded_and_blocked():
 def test_firefox_with_resist_fingerprinting_is_one_of_the_browsers(clean):
     assert "browser:firefox-rfp" in clean.runs
     assert clean.runs["browser:firefox-rfp"]["output"] == clean.baseline_output
+
+
+def test_webassembly_imports_are_recorded():
+    r = run("wasm", dimensions=["repeat"])
+    mods = r.runs["baseline"]["wasm_modules"]
+    assert {"imports": [], "exports": 0} in mods
+    assert {"imports": ["env.f:function"], "exports": 0} in mods

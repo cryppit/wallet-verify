@@ -145,7 +145,7 @@ def _run_once(browser, url: str, env: Env, entropy_seed: int, adapter: Adapter, 
         page.wait_for_function(ready, timeout=timeout_ms)
     output = adapter(page)
     page.wait_for_timeout(200)  # let fire-and-forget requests surface
-    probe = page.evaluate("() => ({ counts: { ...globalThis.__wv.counts }, where: { ...globalThis.__wv.where } })")
+    probe = page.evaluate("() => ({ counts: { ...globalThis.__wv.counts }, where: { ...globalThis.__wv.where }, wasm: [...globalThis.__wv.wasm] })")
     ctx.close()
     return output, probe, requests, errors
 
@@ -155,7 +155,7 @@ def check(page_path: str | Path, adapter: Adapter = generic_adapter, *, csp: str
           normalize: Callable[[Any], Any] = lambda x: x, timeout_ms: int = 60_000) -> Result:
     page_path = Path(page_path)
     html = page_path.read_bytes()
-    dims = dimensions or list(VARIATIONS)
+    dims = list(VARIATIONS) if dimensions is None else dimensions
     srv, url = _serve(html, csp)
     sources: dict[str, int] = {}
     first: dict[str, list[str]] = {}
@@ -176,7 +176,8 @@ def check(page_path: str | Path, adapter: Adapter = generic_adapter, *, csp: str
                     first.setdefault(k, v)
                 nonlocal_requests.extend(u for u in reqs if u not in nonlocal_requests)
                 page_errors.extend(f"{label}: {e}" for e in errs)
-                runs[label] = {"env": env.__dict__, "output": normalize(out), "sources": dict(sorted(probe["counts"].items()))}
+                runs[label] = {"env": env.__dict__, "output": normalize(out), "sources": dict(sorted(probe["counts"].items())),
+                               "wasm_modules": probe["wasm"]}
                 return normalize(out)
 
             base = run("baseline", BASE)

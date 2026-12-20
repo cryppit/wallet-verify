@@ -145,6 +145,29 @@
     }
   }
 
+  // WebAssembly: record what every compiled module imports. A module with no imports can't reach a clock, a random
+  // source or the network on its own: everything it computes comes from what the page passes in.
+  const wasmModules = [];
+  Object.defineProperty(globalThis.__wv, "wasm", { value: wasmModules, enumerable: false });
+  const noteModule = (m) => {
+    try {
+      wasmModules.push({ imports: WebAssembly.Module.imports(m).map((i) => `${i.module}.${i.name}:${i.kind}`),
+                         exports: WebAssembly.Module.exports(m).length });
+    } catch (e) { /* not a module */ }
+    return m;
+  };
+  for (const fn of ["compile", "compileStreaming", "instantiate", "instantiateStreaming"]) {
+    const f = WebAssembly[fn];
+    if (!f) continue;
+    WebAssembly[fn] = function __wv_probe__wasm(...a) {
+      log(`WebAssembly.${fn}`);
+      if (a[0] instanceof WebAssembly.Module) noteModule(a[0]);
+      return f.apply(this, a).then((r) => { noteModule(r instanceof WebAssembly.Module ? r : r.module); return r; });
+    };
+  }
+  const RealModule = WebAssembly.Module;
+  WebAssembly.Module = new Proxy(RealModule, { construct(t, a, nt) { log("new WebAssembly.Module"); return noteModule(Reflect.construct(t, a, nt)); } });
+
   // Constructors: audio fingerprinting, workers (contexts this probe can't see into), network.
   const watchCtor = (name, label) => {
     const R = globalThis[name];
