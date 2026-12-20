@@ -42,3 +42,19 @@ python3 targets/chlohen_tnwg.py PAGE.html CSP.txt OUT/
 ```
 
 `check(page, adapter, csp=..., ready=...)` runs any page; the adapter drives the page and returns its output as JSON.
+The probe also records every WebAssembly module's imports: a module that imports nothing can't reach a clock,
+randomness or the network on its own.
+
+## ChloHen TNWG
+
+```
+python3 targets/chlohen_tnwg.py PAGE.html CSP.txt OUT/                 # probe + formula check, two wallets
+python3 targets/chlohen_tnwg_bulk.py PAGE.html CSP.txt OUT/ 100000     # random phrases and coefficients into the core
+python3 targets/chlohen_tnwg_addresses.py PAGE.html CSP.txt OUT/ 20000 DERIVE   # whole output vs zcash_keys
+```
+
+The bulk checks call the page's WebAssembly core directly (it has no imports, so it is a pure function of what the page
+passes in). Every section must equal the Shamir split with exactly the given coefficients; every key and address must
+equal `zcash_keys`' own (DERIVE: a separately built program that prints them for a BIP 39 seed); every other field must
+be its fixed value or its documented hash, with no extra keys. Results for 0.4.7 (SHA-256 `9e34ed9c…12d8`): 100,000
+and 20,000 random phrases, 0 failures.
