@@ -54,6 +54,8 @@ def build(out: Path) -> str:
     assert len(words) == 2048
     fx = fixtures()
     body = "\n".join((WEB / "src" / f).read_text() for f in SRC[:-1])
+    keys = json.loads((WEB / "data/known-keys.json").read_text())["digests"]
+    body += f"\nWV.KNOWN_KEYS = {js_value(keys)};"
     body += f"\nWV.WORDS = {js_value(words)};\nWV.FIXTURES = {js_value(fx)};\nWV.SELFTEST_EXPECT = {js_value(SELFTEST_EXPECT)};\n"
     body += (WEB / "src" / SRC[-1]).read_text()
     script = f"\n(function () {{\n{body}\n}})();\n"

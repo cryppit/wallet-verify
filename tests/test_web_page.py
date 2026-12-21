@@ -100,9 +100,9 @@ def test_chlohen_tnwg_047_passes(page):
     assert check_file(page, Path(TNWG_047)) == "pass", page.inner_text("#checks")
     r = rows(page)
     for must in ("known", "started", "wasm", "repeat", "entropy", "clock", "math_random", "viewport", "escape", "network",
-                 "formula", "wordlist", "bulk"):
+                 "formula", "wordlist", "bulk", "keys"):
         assert r[must] == "pass", (must, r)
-    assert r["keys"] == "not-checked"
+    assert "1,000 fixed phrases" in page.inner_text('#checks [data-id="keys"]')
     assert "9e34ed9c" in page.inner_text("#verdict")
 
 

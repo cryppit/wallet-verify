@@ -57,8 +57,25 @@
         if (s.x !== secs[k].x || s.y !== secs[k].y) bad(`section ${k + 1} is not the Shamir split of the phrase's entropy with the given coefficients`);
       });
     }
-    progress(ents.length, ents.length);
-    return { wordlist, cases: ents.length, failures, failedPhrases: failedPhrases.size };
+    // Keys and addresses: the fixed phrases of web/data/known-keys.json, whose keys zcash_keys 0.17.0 worked out in
+    // advance (web/known_keys.py). Same text as tools/derive prints, hashed, compared with the table.
+    const keys = { cases: 0, failures: [] };
+    const K = WV.KNOWN_KEYS || [];
+    for (let i = 0; i < K.length; i++) {
+      if (i % 25 === 0) progress(ents.length + i, ents.length + K.length);
+      const phrase = await WV.phraseOf(await WV.sha256(enc(`wallet-verify known keys ${i}`)), WV.WORDS);
+      const m = T.call({ op: "new", network: "testnet", accept_unaudited: false, need: 2, total: 3, holders: {}, count: 2,
+                         created: 1797724800, coef: WV.hex(crypto.getRandomValues(new Uint8Array(32))), phrase });
+      keys.cases++;
+      if (!m || m.error) { keys.failures.push(`fixed phrase #${i}: the core refused it`); continue; }
+      const p = m.public;
+      let text = `ufvk ${p.ufvk}\nuivk ${p.uivk}\n`;
+      for (const a of p.addresses) text += `addr ${a.index} ${a.unified}\nrecv ${a.index} ${a.sapling || ""} ${a.transparent || ""} ${a.has_orchard}\n`;
+      text += `t0 ${p.transparent_index0}\n`;
+      if (WV.hex(await WV.sha256(enc(text))).slice(0, 32) !== K[i]) keys.failures.push(`fixed phrase #${i}: keys or addresses differ from zcash_keys 0.17.0`);
+    }
+    progress(ents.length + K.length, ents.length + K.length);
+    return { wordlist, cases: ents.length, failures, failedPhrases: failedPhrases.size, keys };
   }
 
   const CHLOHEN_047 = { cases: CASES, ready, followsClock: ["public.created"],

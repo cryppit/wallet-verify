@@ -62,7 +62,9 @@
     verdict(failed.length ? "fail" : "pass", failed.length ? "FAIL" : "PASS", [
       `${known.name} · SHA-256 ${short}`,
       failed.length ? `${failed.length} check(s) failed: ${failed.map((c) => c.label).join("; ")}.` :
-        "Every check below passed. Keys and addresses are not checked here yet (see the list).",
+        checks.some((c) => c.id === "keys" && c.status === "pass")
+          ? "Every check below passed. Keys and addresses were checked for fixed phrases only (see the list)."
+          : "Every check below passed. Keys and addresses were not checked for this file (see the list).",
     ]);
   }
 

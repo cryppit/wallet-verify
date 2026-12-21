@@ -55,6 +55,7 @@
   // Everything the page checks for one file. `onStep(done, total, label)` reports progress.
   WV.runChecks = async function runChecks(html, profile, onStep, host) {
     const checks = [];
+    let lastKeys = null;
     const add = (id, label, status, why, evidence) => checks.push({ id, label, status, why, evidence });
     const runs = [];
     const total = profile.cases.length * ENVS.length + (profile.bulk ? 1 : 0);
@@ -125,6 +126,7 @@
       const r = await load(html, { entropySeed: 1, mathRandomSeed: 1, nowMs: Date.parse("2026-12-20T00:00:00Z") }, 1300, profile,
         { caseIndex: 0, after: (T) => profile.bulk(T, (i, n) => onStep(done - 1 + i / n, total, `random phrase ${i} of ${n}`)) }, host);
       const res = r.extra;
+      lastKeys = res && res.keys;
       if (!res) add("bulk", "Random phrases through the wallet core", "fail", r.errors.join("; ") || "did not run", "independent implementation");
       else {
         add("wordlist", "The page's word list is the BIP 39 English list", res.wordlist ? "pass" : "fail", res.wordlist ? "SHA-256 2f5eed53…24dbda, the published list." : "The page's word list differs from BIP 39 English.", "known answer");
@@ -132,7 +134,13 @@
           res.failures.length ? `${res.failedPhrases} of ${res.cases} phrases failed; first problem: ${res.failures[0]}.` : `All ${res.cases} match this page's own computation (BIP 39, ZIP 32 fingerprint, Shamir, SHA-256), with no extra fields.`, "independent implementation");
       }
     }
-    add("keys", "Keys and addresses", "not-checked", "Not checked in this page yet: it needs an independent Zcash key deriver. The Python harness checks them against zcash_keys.", "not checked");
+    const kr = lastKeys;
+    if (kr && kr.cases) {
+      add("keys", `Keys and addresses: ${kr.cases.toLocaleString("en-US")} fixed phrases match zcash_keys 0.17.0`, kr.failures.length ? "fail" : "pass",
+        kr.failures.length ? `${kr.failures.length} of ${kr.cases} differ; first: ${kr.failures[0]}.`
+          : `For ${kr.cases.toLocaleString("en-US")} fixed phrases, the UFVK, UIVK, first two addresses with their Sapling and transparent receivers, and transparent address 0 are exactly what zcash_keys 0.17.0 derives (worked out in advance by tools/derive). The phrases are fixed and public, so this can't rule out a page that cheats only on other phrases; the Python harness checks random ones.`,
+        "known answer");
+    } else add("keys", "Keys and addresses", "not-checked", "Not checked for this file. The Python harness checks them against zcash_keys.", "not checked");
     // A code to compare across browsers: the baseline outputs, hashed.
     const code = WV.hex(await WV.sha256(new TextEncoder().encode(canon(profile.cases.map((c, ci) => base(ci).out))))).slice(0, 16);
     return { checks, runs, code, sources: b0.counts, where: b0.where };

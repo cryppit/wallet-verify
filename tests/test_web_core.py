@@ -4,9 +4,12 @@ wordlist's published SHA-256. core.js runs in Node here exactly as it is inlined
 import hashlib
 import json
 import secrets
+import os
 import subprocess
 import unicodedata
 from pathlib import Path
+
+import pytest
 
 from wallet_verify.formula import check_sections, entropy_stream, split
 
@@ -115,3 +118,33 @@ def test_phrase_seed_and_fingerprint_match_bip39_and_zip32():
         want[f"f{i}"] = hashlib.blake2b(bytes([len(seed)]) + seed, digest_size=32, person=b"Zcash_HD_Seed_FP").hexdigest()
     assert want["p0"] == " ".join(["abandon"] * 23 + ["art"])
     assert node(req) == want
+
+
+# ---- Known-answer keys table (web/data/known-keys.json), made by web/known_keys.py with tools/derive (zcash_keys).
+KEYS = ROOT / "web/data/known-keys.json"
+
+
+def test_known_keys_table_shape():
+    t = json.loads(KEYS.read_text())
+    assert t["count"] == len(t["digests"]) == 1000
+    assert all(len(d) == 32 and int(d, 16) >= 0 for d in t["digests"])
+    assert len(set(t["digests"])) == 1000
+    assert "zcash_keys 0.17.0" in t["reference"]
+
+
+def test_known_keys_entropy_rule_matches_the_table_note():
+    import sys
+    sys.path.insert(0, str(ROOT / "web"))
+    import known_keys
+    assert known_keys.entropy(0) == hashlib.sha256(b"wallet-verify known keys 0").digest()
+    assert known_keys.phrase(bytes(32)) == " ".join(["abandon"] * 23 + ["art"])
+
+
+@pytest.mark.skipif(not os.environ.get("WALLET_VERIFY_DERIVE"), reason="set WALLET_VERIFY_DERIVE to a built tools/derive")
+def test_known_keys_table_regenerates_from_zcash_keys():
+    import sys
+    sys.path.insert(0, str(ROOT / "web"))
+    import known_keys
+    t = json.loads(KEYS.read_text())
+    for i in (0, 1, 499, 999):
+        assert known_keys.digest(os.environ["WALLET_VERIFY_DERIVE"], i) == t["digests"][i]

@@ -91,14 +91,17 @@ lists only the script hashes of the wallet files it knows: a changed file isn't 
 runs each wallet twice with the same randomness, once with other randomness, with the clock in 2000, 2027 and 2031,
 with other `Math.random` values and at three window widths, and compares the output; recomputes every section (Shamir
 over GF(2^8)) from the random bytes it handed out; and puts 200 random phrases through the wallet core, recomputing
-the sections, the ZIP 32 seed fingerprint, the section checks and every fixed field in its own code. A same-origin page
+the sections, the ZIP 32 seed fingerprint, the section checks and every fixed field in its own code. Keys and addresses
+are checked against known answers: `web/known_keys.py` runs 1,000 fixed phrases through `tools/derive` (`zcash_keys`
+0.17.0) and keeps a digest of each one's UFVK, UIVK, first two addresses with their receivers and transparent address
+0 (`web/data/known-keys.json`, 38 KB); the page puts the same phrases through the wallet and compares. A same-origin page
 can get around in-page replacements (a fresh frame has untouched functions), so the page looks for that and reports
 it: a new frame, worker or pop-up, a read of a replaced function's source, or the randomness source no longer being
 its own at the end. A built-in self-test runs seven small pages, six of which cheat in one way each (`Math.random`, the
 clock, the window size, a fresh frame, the network, a leaking section); each must fail exactly the checks it should.
 
-What it does not do, compared with the harness: it doesn't check keys and addresses yet (that needs an independent
-Zcash key deriver in the page); it doesn't vary the time zone, language or pixel density, or switch browsers (open it
+What it does not do, compared with the harness: it checks keys and addresses only for those 1,000 fixed, public
+phrases, not for random ones (that needs a Zcash key deriver in the page itself); it doesn't vary the time zone, language or pixel density, or switch browsers (open it
 in a second browser and compare the result code); and it covers fewer phrases. The harness stays the release gate.
 
 Results for ChloHen TNWG 0.4.7 (SHA-256 `9e34ed9c…12d8`) on 21 Dec 2026, page opened from disk: PASS in Chromium
@@ -111,4 +114,5 @@ its animations; it didn't change any output), and loaded one WebAssembly module 
 *Evidence: the page's arithmetic (BLAKE2b, Shamir, BIP 39, PBKDF2 seed, fingerprint) cross-checked against Python's
 `hashlib` and `wallet_verify/formula.py` in `tests/test_web_core.py`; the word list is the published BIP 39 list
 (known SHA-256); the browser checks are own cases (`tests/test_web_page.py`, with the self-test pages as known-bad
-gates). Keys and addresses: not checked by the browser page.*
+gates). Keys and addresses: known answers from `zcash_keys` 0.17.0 for 1,000 fixed phrases (with one table entry
+changed, the page reported exactly that phrase).*
