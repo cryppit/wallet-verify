@@ -12,6 +12,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4  # tests/test_web_core.py runs web/src/core.js in Node
+        with:
+          node-version: "22"
       - run: pip install playwright==1.59.0 pytest==8.4.2
       - run: python -m playwright install --with-deps chromium firefox
       - run: python -m pytest -q

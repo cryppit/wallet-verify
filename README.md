@@ -73,3 +73,41 @@ repository; the commands above reproduce it, and the fixture tests in `tests/` a
 *Evidence: sections recomputed by our own code; keys and addresses cross-checked with `zcash_keys` 0.17.0. The 20 Dec
 run: ran once, output not kept. A re-run on 21 Dec gave the same result (100,000 and 20,000 phrases, 0 failures); its
 summaries and the page's CSP are in [receipts/chlohen-tnwg-0.4.7/](receipts/chlohen-tnwg-0.4.7/).*
+
+## In the browser, no install (web/)
+
+`web/` builds one offline HTML file that runs the main checks in any browser: pick the wallet file, get PASS, FAIL or
+UNKNOWN FILE with a checklist underneath. It is meant to sit next to each frozen wallet release (for example on
+Arweave), so anyone can check the file they downloaded without Python.
+
+```
+python3 web/build.py            # writes web/dist/wallet-verify.html and prints its SHA-256
+```
+
+How it works: the page makes an empty frame, replaces that frame's randomness, clock, `Math.random` and WebAssembly
+functions from outside, then writes the wallet file into the same frame unchanged (`document.open` keeps the frame's
+window, so the replacements stay). The wallet's own security policy still applies, and so does the verifier's, which
+lists only the script hashes of the wallet files it knows: a changed file isn't run at all. Then, like the harness, it
+runs each wallet twice with the same randomness, once with other randomness, with the clock in 2000, 2027 and 2031,
+with other `Math.random` values and at three window widths, and compares the output; recomputes every section (Shamir
+over GF(2^8)) from the random bytes it handed out; and puts 200 random phrases through the wallet core, recomputing
+the sections, the ZIP 32 seed fingerprint, the section checks and every fixed field in its own code. A same-origin page
+can get around in-page replacements (a fresh frame has untouched functions), so the page looks for that and reports
+it: a new frame, worker or pop-up, a read of a replaced function's source, or the randomness source no longer being
+its own at the end. A built-in self-test runs seven small pages, six of which cheat in one way each (`Math.random`, the
+clock, the window size, a fresh frame, the network, a leaking section); each must fail exactly the checks it should.
+
+What it does not do, compared with the harness: it doesn't check keys and addresses yet (that needs an independent
+Zcash key deriver in the page); it doesn't vary the time zone, language or pixel density, or switch browsers (open it
+in a second browser and compare the result code); and it covers fewer phrases. The harness stays the release gate.
+
+Results for ChloHen TNWG 0.4.7 (SHA-256 `9e34ed9c…12d8`) on 21 Dec 2026, page opened from disk: PASS in Chromium
+159, Firefox 159 and WebKit 26.6 (headless Playwright builds, not real Safari or phones), the same result code
+`23f908bcc72f0f5c` in all three, and the self-test passed in all three. The wallet read `crypto.getRandomValues`
+twice per wallet made (32 bytes at start-up, 32 for the section coefficients), called `Math.random` 21 times (for
+its animations; it didn't change any output), and loaded one WebAssembly module with no imports.
+
+*Evidence: the page's arithmetic (BLAKE2b, Shamir, BIP 39, PBKDF2 seed, fingerprint) cross-checked against Python's
+`hashlib` and `wallet_verify/formula.py` in `tests/test_web_core.py`; the word list is the published BIP 39 list
+(known SHA-256); the browser checks are own cases (`tests/test_web_page.py`, with the self-test pages as known-bad
+gates). Keys and addresses: not checked by the browser page.*

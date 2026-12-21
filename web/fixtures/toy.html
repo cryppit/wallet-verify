@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '{{SCRIPT_HASH}}'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>toy wallet ({{NAME}})</title></head>
+<body><p>Toy wallet for wallet-verify's self-test: same controls as ChloHen TNWG, Shamir sections only. {{NAME}}.</p>
+<script>
+(() => {
+  "use strict";
+  const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  const gmul = (a, b) => { let p = 0; while (b) { if (b & 1) p ^= a; a = ((a << 1) ^ (a & 0x80 ? 0x11b : 0)) & 0xff; b >>= 1; } return p; };
+  const ABANDON = Array(23).fill("abandon").concat("art").join(" ");
+  let sys = rnd(32), secret = null, total = 3, need = 2;
+  function split(s, coef) {
+    const out = [];
+    for (let x = 1; x <= total; x++) {
+      const y = new Uint8Array(s.length);
+      for (let b = 0; b < s.length; b++) { let acc = 0; for (let i = need - 2; i >= 0; i--) acc = gmul(acc, x) ^ coef[b * (need - 1) + i]; y[b] = gmul(acc, x) ^ s[b]; }
+      out.push([x, y]);
+    }
+    return out;
+  }
+  window.TNWG = Object.freeze({
+    setPhrase(p) { if (p !== ABANDON) throw new Error("toy: the test phrase only"); secret = new Uint8Array(32); },
+    setMode() {},
+    setThrows(t) { secret = new Uint8Array(32).map((_, i) => (t.charCodeAt(i % t.length) * 7 + i + sys.length) & 0xff); },
+    setSections(t, n) { total = t; need = n; },
+    make() {
+      let coef = rnd(32 * (need - 1));
+      /*CHEAT_COEF*/
+      const sections = split(secret, coef).map(([x, y]) => ({ x, y: hex(y) }));
+      /*CHEAT_SECTIONS*/
+      return { public: { created: Math.floor(Date.now() / 1000), need, total /*CHEAT_PUBLIC*/ }, sections };
+    },
+  });
+  document.body.dataset.state = "ready";
+})();
+</script>
+</body></html>

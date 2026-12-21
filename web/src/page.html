@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wallet-verify</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<main>
+<h1>Check an offline wallet file</h1>
+<p class="lead">Pick the wallet file you downloaded. This page runs it in your browser, controls every random byte and the
+clock it sees, runs it again with one thing changed at a time, and recomputes what it can on its own. Nothing is sent
+anywhere: this page can't use the network. Use the test words it uses, never your own.</p>
+
+<section id="limits" aria-labelledby="limits-h">
+<h2 id="limits-h">What this page does NOT prove</h2>
+<ul>
+<li>It can't rule out a page that misbehaves only for some secrets or on a date it didn't try.</li>
+<li>Keys and addresses are not checked here yet. The Python harness (github.com/cryppit/wallet-verify) checks them against zcash_keys.</li>
+<li>Time zone, language, screen density and other browsers aren't varied here. Open this page in a second browser too and compare the result code.</li>
+<li>It doesn't protect a computer that is already compromised, and it is not a security audit.</li>
+<li>It can't vouch for itself: compare this file's SHA-256 with the published one before you trust it.</li>
+</ul>
+</section>
+
+<label id="drop" class="drop" for="pick">
+<span>Choose or drop the wallet file (download it with “Save link as”, never “Save page as”)</span>
+<input id="pick" type="file" accept=".html,text/html">
+</label>
+
+<div id="progress" hidden><progress max="1" value="0"></progress> <span></span></div>
+<div id="verdict" class="verdict" role="status" aria-live="polite"></div>
+<p id="code" hidden>Result code: <b class="mono"></b> (the same file must give the same code in any browser)</p>
+<ol id="checks" class="checks"></ol>
+
+<section aria-labelledby="st-h">
+<h2 id="st-h">Self-test</h2>
+<p>A checker that never says no proves nothing. These small pages each cheat in one way (Math.random, the clock, the
+window size, a hidden fresh frame, the network, a section that leaks); each must be caught, and the honest one must pass.</p>
+<button id="selftest" type="button">Run the self-test</button>
+<div id="selftest-out"></div>
+</section>
+
+<section aria-labelledby="k-h">
+<h2 id="k-h">Files this page runs</h2>
+<table><thead><tr><th>File</th><th>SHA-256</th><th>Arweave</th></tr></thead><tbody id="known"></tbody></table>
+<p>wallet-verify web {{VERSION}} · MIT licence · github.com/cryppit/wallet-verify</p>
+</section>
+<div id="lab" aria-hidden="true"></div>
+</main>
+<script>{{SCRIPT}}</script>
+</body></html>
