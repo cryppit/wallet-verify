@@ -1,0 +1,1 @@
+default-src 'none'; script-src 'sha256-QjbBTbF4nk+0ExW/XpOw2Juhbdc7bCWgjV55g7cyuLg=' 'wasm-unsafe-eval'; style-src 'sha256-nyou9atOOtXdxbUGp+BMkjEK3NSedihQN8vcfXOVtK8='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'

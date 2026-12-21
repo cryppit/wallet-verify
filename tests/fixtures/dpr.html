@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>dpr</title>
+<script>
+window.WV_OUTPUT = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); b[5] ^= devicePixelRatio & 0xff; return { key: [...b].join(",") }; };
+</script>

@@ -58,6 +58,18 @@ def test_window_size_dependence_is_caught_and_attributed():
     assert "window.innerWidth" in r.sources
 
 
+def test_language_dependence_is_caught_and_attributed():
+    r = run("locale")
+    assert "locale" in r.varies_with
+    assert "navigator.language" in r.sources
+
+
+def test_pixel_density_dependence_is_caught_and_attributed():
+    r = run("dpr")
+    assert "dpr" in r.varies_with
+    assert "window.devicePixelRatio" in r.sources
+
+
 def test_math_random_is_an_undeclared_entropy_source():
     r = run("mathrandom")
     assert "math_random_seed" in r.varies_with

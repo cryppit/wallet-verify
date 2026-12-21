@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>locale</title>
+<script>
+window.WV_OUTPUT = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); b[4] ^= navigator.language.charCodeAt(0); return { key: [...b].join(",") }; };
+</script>

@@ -1,0 +1,28 @@
+{
+ "cases": 100000,
+ "failures": [],
+ "failure_count": 0,
+ "seconds": 1943.1,
+ "page_sha256": "9e34ed9c0419406c20633b8b955267c8dabe4a23761a35de87845d68e1d812d8",
+ "wasm_modules": [
+  {
+   "imports": [],
+   "exports": 9
+  },
+  {
+   "imports": [],
+   "exports": 9
+  }
+ ],
+ "sources": {
+  "Date.now": 2005,
+  "Math.random": 12497,
+  "WebAssembly.compile": 1,
+  "WebAssembly.instantiate": 1,
+  "crypto.getRandomValues": 1,
+  "window.devicePixelRatio": 2,
+  "window.matchMedia": 1
+ },
+ "nonlocal_requests": [],
+ "page_errors": []
+}

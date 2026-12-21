@@ -2,6 +2,11 @@
 
 Independent, keyless checks that a wallet page's output depends only on what it says it depends on.
 
+**How strong is each claim?** Each claim below carries an evidence label (published known answers, cross-check with a
+reference library, recomputed by our own code, own cases, ran once, read from source), explained in
+[EVIDENCE.md](EVIDENCE.md). [receipts.tsv](receipts.tsv) gives, for each claim, the exact command that reproduces it
+and what it printed when we last ran it.
+
 **Entropy probe.** Loads the page in real browsers with a script injected before any of the page's own code. The script
 records every read of a source that could make the output vary, and replaces the randomness and clock sources with
 deterministic ones:
@@ -19,9 +24,14 @@ and Firefox with `privacy.resistFingerprinting`, the setting Tor Browser uses). 
 on something besides its inputs and its entropy, and the report names which change did it and which output fields
 moved.
 
+*Evidence: own cases. A fixture page that cheats in each of these ways (clock, rare dates, time zone, language, window
+size, pixel density, `Math.random`, network) must be caught; these are the known-bad gates. The rest of the list
+above: read from source.*
+
 **Formula check.** Because the probe chose every random byte the page received, a page whose output follows a published
 formula can be recomputed independently and compared. `wallet_verify/formula.py` does this for Shamir sections over
-GF(2^8) (polynomial 0x11b).
+GF(2^8) (polynomial 0x11b). *Evidence: published known answers (FIPS-197) and own cases, including tampered sections
+that must fail.*
 
 ## What it does not prove
 
@@ -59,3 +69,7 @@ equal `zcash_keys`' own (DERIVE: `tools/derive`, built with `cargo build --relea
 be its fixed value or its documented hash, with no extra keys. Results for 0.4.7 (SHA-256 `9e34ed9c…12d8`), run on
 20 Dec 2026: 100,000 and 20,000 random phrases, 0 failures. The output files of that run weren't kept in this
 repository; the commands above reproduce it, and the fixture tests in `tests/` are what CI runs.
+
+*Evidence: sections recomputed by our own code; keys and addresses cross-checked with `zcash_keys` 0.17.0. The 20 Dec
+run: ran once, output not kept. A re-run on 21 Dec gave the same result (100,000 and 20,000 phrases, 0 failures); its
+summaries and the page's CSP are in [receipts/chlohen-tnwg-0.4.7/](receipts/chlohen-tnwg-0.4.7/).*
