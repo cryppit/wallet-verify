@@ -102,8 +102,9 @@ Zcash key deriver in the page); it doesn't vary the time zone, language or pixel
 in a second browser and compare the result code); and it covers fewer phrases. The harness stays the release gate.
 
 Results for ChloHen TNWG 0.4.7 (SHA-256 `9e34ed9c…12d8`) on 21 Dec 2026, page opened from disk: PASS in Chromium
-159, Firefox 159 and WebKit 26.6 (headless Playwright builds, not real Safari or phones), the same result code
-`23f908bcc72f0f5c` in all three, and the self-test passed in all three. The wallet read `crypto.getRandomValues`
+159, Firefox 159 and WebKit 26.6 (headless Playwright builds), the same result code `23f908bcc72f0f5c` in all three,
+and the self-test passed in all three. In real Safari 26.5.2 on macOS, opened from disk by hand: PASS, same result
+code, and the self-test passed (all seven pages as expected). Phones not tested yet. The wallet read `crypto.getRandomValues`
 twice per wallet made (32 bytes at start-up, 32 for the section coefficients), called `Math.random` 21 times (for
 its animations; it didn't change any output), and loaded one WebAssembly module with no imports.
 
