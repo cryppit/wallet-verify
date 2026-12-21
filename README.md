@@ -56,5 +56,6 @@ python3 targets/chlohen_tnwg_addresses.py PAGE.html CSP.txt OUT/ 20000 DERIVE   
 The bulk checks call the page's WebAssembly core directly (it has no imports, so it is a pure function of what the page
 passes in). Every section must equal the Shamir split with exactly the given coefficients; every key and address must
 equal `zcash_keys`' own (DERIVE: `tools/derive`, built with `cargo build --release`, prints them for a BIP 39 seed straight from `zcash_keys` 0.17.0); every other field must
-be its fixed value or its documented hash, with no extra keys. Results for 0.4.7 (SHA-256 `9e34ed9c…12d8`): 100,000
-and 20,000 random phrases, 0 failures.
+be its fixed value or its documented hash, with no extra keys. Results for 0.4.7 (SHA-256 `9e34ed9c…12d8`), run on
+20 Dec 2026: 100,000 and 20,000 random phrases, 0 failures. The output files of that run weren't kept in this
+repository; the commands above reproduce it, and the fixture tests in `tests/` are what CI runs.
